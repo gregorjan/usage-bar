@@ -18,6 +18,7 @@ actor CodexProvider: UsageProvider {
     private let port: UInt16 = 1455
     private let callbackPath = "/auth/callback"
     private let keyPrefix = "codex."
+    private let loopback = Loopback()
 
     private var redirect: String { "http://localhost:\(port)\(callbackPath)" }
 
@@ -33,6 +34,7 @@ actor CodexProvider: UsageProvider {
 
     func signIn(replacing existingAccountID: String?, showing _: @Sendable @escaping (String, URL) -> Void) async throws {
         let pkce = PKCE()
+        let state = UUID().uuidString
         var components = URLComponents(string: "https://auth.openai.com/oauth/authorize")!
         components.queryItems = [
             .init(name: "response_type", value: "code"),
@@ -42,7 +44,7 @@ actor CodexProvider: UsageProvider {
             .init(name: "code_challenge", value: pkce.challenge),
             .init(name: "code_challenge_method", value: "S256"),
             .init(name: "id_token_add_organizations", value: "true"),
-            .init(name: "state", value: pkce.verifier),
+            .init(name: "state", value: state),
         ]
         if let existingAccountID {
             components.queryItems?.append(.init(name: "login_hint", value: existingAccountID))
@@ -50,11 +52,10 @@ actor CodexProvider: UsageProvider {
             components.queryItems?.append(.init(name: "prompt", value: "login"))
         }
 
-        let loopback = Loopback()
-        async let callback = loopback.waitForCode(port: port, path: callbackPath)
+        async let callback = loopback.waitForCode(port: port, path: callbackPath, state: state)
         await PasteFlow.open(components.url!)
         let params = try await callback
-        guard let code = params["code"] else { throw ProviderError.malformed("no code in callback") }
+        guard let code = params["code"] else { throw ProviderError.malformed(params["error_description"] ?? params["error"] ?? "no code in callback") }
 
         let body = try await Net.json(Net.form(
             URL(string: "https://auth.openai.com/oauth/token")!,

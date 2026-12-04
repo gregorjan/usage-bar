@@ -341,6 +341,7 @@ final class StatusItemController {
     }
 
     private static func presentError(_ error: any Error, provider: String, reconnecting: Bool = false) {
+        Log.write("sign-in \(provider) failed: \(error.localizedDescription)")
         let alert = NSAlert()
         alert.messageText = reconnecting ? "\(provider) reconnect failed" : "\(provider) sign-in failed"
         alert.informativeText = error.localizedDescription
