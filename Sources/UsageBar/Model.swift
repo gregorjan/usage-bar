@@ -21,6 +21,7 @@ struct AccountSnapshot: Codable, Sendable, Equatable {
 enum ProviderError: LocalizedError {
     case notAuthenticated
     case sessionExpired
+    case message(String)
     case http(Int, String)
     case malformed(String)
     case accountMismatch(expected: String, actual: String)
@@ -29,6 +30,7 @@ enum ProviderError: LocalizedError {
         switch self {
         case .notAuthenticated: "Not signed in"
         case .sessionExpired: "Claude rejected the saved refresh token. Session authorization has expired."
+        case let .message(text): text
         case let .http(code, body): "HTTP \(code)\(body.isEmpty ? "" : ": \(body)")"
         case let .malformed(what): "Unexpected response: \(what)"
         case let .accountMismatch(expected, actual):

@@ -48,4 +48,15 @@ enum Net {
         headers.forEach { request.setValue($0.value, forHTTPHeaderField: $0.key) }
         return request
     }
+
+    static func postJSON(_ url: URL, _ body: [String: Any], bearer: String, headers: [String: String] = [:]) throws -> URLRequest {
+        var request = URLRequest(url: url)
+        request.httpMethod = "POST"
+        request.setValue("application/json", forHTTPHeaderField: "Content-Type")
+        request.setValue("application/json", forHTTPHeaderField: "Accept")
+        request.setValue("Bearer \(bearer)", forHTTPHeaderField: "Authorization")
+        headers.forEach { request.setValue($0.value, forHTTPHeaderField: $0.key) }
+        request.httpBody = try JSONSerialization.data(withJSONObject: body)
+        return request
+    }
 }
